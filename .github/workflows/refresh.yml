@@ -1,0 +1,37 @@
+name: Refresh market data
+on:
+  schedule:
+    - cron: '17 * * * 1-5'   # hourly on weekdays (UTC)
+    - cron: '17 6 * * 6'     # Saturday morning, for Friday's final US close
+  push:
+    branches: [main]         # also runs when you edit watchlist.json
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: refresh
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Start from the last published data
+        run: |
+          if git fetch origin gh-pages; then git show FETCH_HEAD:data.json > last.json && mv last.json data.json; fi
+      - name: Fetch market data
+        run: python3 update_data.py
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+      - name: Publish (one replaced commit, so the repository never grows)
+        run: |
+          mkdir ../site && cp index.html data.json manifest.json icon-*.png ../site/ && touch ../site/.nojekyll
+          url=$(git remote get-url origin) && auth=$(git config --get http.https://github.com/.extraheader || true)
+          cd ../site && git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$auth" ]; then git config http.https://github.com/.extraheader "$auth"; fi
+          git add -A && git commit -qm "Refresh market data" && git push -f "$url" gh-pages
