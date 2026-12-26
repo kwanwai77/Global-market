@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Global markets monitor</title>
+<meta name="claude:search" content="Global markets monitor: a cross-asset dashboard of equity indices, bond yields, credit spreads, currencies, commodities and ETFs. Pick a horizon from one day to one year, replay any past date, compare markets on one chart, see the yield curve, sector and country moves, and search or sort the full instrument table.">
+<link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f7,#0b131c);--card:light-dark(#fff,#121d29);--ink:light-dark(#14212f,#e9eef3);--dim:light-dark(#566473,#9caab8);--line:light-dark(#dde3e9,#253444);--navy:light-dark(#12304d,#0a1f35);--teal:light-dark(#0b7a80,#4fc3c4);--up:light-dark(#08785a,#45c79a);--dn:light-dark(#c23531,#f07c76);--upf:light-dark(#1c9c78,#2c9d7a);--dnf:light-dark(#d9534f,#cf5a55);
+--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--c4:light-dark(#f2a600,#d28e05);--c5:light-dark(#ee7fac,#e24d8b);--c6:light-dark(#008a17,#0aac23);--c7:light-dark(#6a4ce2,#9887ef);--c8:light-dark(#ec4647,#eb6263)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Calibri,Carlito,"Segoe UI",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.w{max-width:1280px;margin:auto;padding:0 16px}h1,h2,h3,p{margin:0}h2{font-size:21px;line-height:1.2}h3{font-size:16px}
+.sub{color:var(--dim);font-size:14px}.up{color:var(--up)}.dn{color:var(--dn)}
+button,select,input{font:inherit;color:inherit;min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:0 12px}
+button{cursor:pointer}:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--navy);color:#fff;padding:20px 0 22px}
+.top{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:baseline;font-size:14px;color:#c4d3e0}
+.top b{color:#fff;font-size:17px}
+h1{font-size:clamp(25px,3.6vw,38px);line-height:1.12;margin:14px 0 18px;max-width:44em;font-weight:600;text-wrap:balance}
+#tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:#ffffff2e;border:1px solid #ffffff2e;border-radius:8px;overflow:hidden}
+.t{border:0;border-radius:0;background:var(--navy);color:#fff;text-align:left;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:0 8px;align-items:center}
+.t:hover{background:#1b4368}.t:focus-visible{outline-offset:-3px;outline-color:#fff}.t span{color:#c4d3e0;font-size:14px;grid-column:1/-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t b{font-size:21px;line-height:1.2}.t i{font-style:normal;font-size:14px}
+.t svg{width:64px;height:30px;grid-column:2;grid-row:2/4}.t .up{color:#6fe0b6}.t .dn{color:#ffa39d}
+@media(max-width:1000px){#tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#bar{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+#bar .w{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding-block:8px}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{border:0;border-radius:0;padding:0 11px}.seg button[aria-pressed=true]{background:var(--teal);color:light-dark(#fff,#08202a);font-weight:700}
+#bar label{display:flex;gap:8px;align-items:center;font-size:14px}
+@media(max-width:600px){.seg{width:100%}.seg button{flex:1;padding:0}#bar{position:static}}
+</style>
+<header><div class="w"><div class="top"><b>Global markets monitor</b><span id="stamp">Loading market data…</span></div>
+<h1 id="lead">Loading…</h1><div id="tiles"></div></div></header>
+<div id="bar"><div class="w"><div class="seg" id="hz" role="group" aria-label="Horizon"></div>
+<label for="asof">As of <input type="date" id="asof"></label><button id="latest" hidden>Back to latest</button><span class="sub" id="note"></span></div></div>
+<style>
+main{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;padding-block:18px 40px}
+main>section{grid-column:span 6}main>.full{grid-column:1/-1}main>.s8{grid-column:span 8}main>.s4{grid-column:span 4}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}main>section,main>.s8,main>.s4,main>.full{grid-column:1/-1}}
+.hd{display:flex;flex-wrap:wrap;gap:2px 12px;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.chips button{min-height:34px;font-size:14px;display:flex;gap:7px;align-items:center;padding:0 10px}.chips button::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}.chips button[aria-pressed=false]{color:var(--dim)}.chips button[aria-pressed=false]::before{background:none;border:2px solid var(--line)}
+svg.ch{display:block;width:100%;height:320px;touch-action:pan-y}svg text{fill:var(--dim);font-size:13px}svg .lb{fill:var(--ink)}
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:var(--card);padding:7px 10px;border-radius:6px;font-size:13px;line-height:1.45;white-space:pre-line;max-width:260px}
+.b{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.6fr) 66px;gap:8px;align-items:center;width:100%;min-height:29px;border:0;background:none;padding:0;text-align:left;font-size:14px;line-height:1.2}
+.b:hover{background:var(--bg)}.b>span:last-child{text-align:right}.b .tr{position:relative;height:13px;background:linear-gradient(var(--line),var(--line)) 50%/1px 100% no-repeat}.b .tr i{position:absolute;top:0;bottom:0}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left;white-space:normal}th{color:var(--dim);font-weight:600}
+.scroll{overflow-x:auto}tr[data-s]{cursor:pointer}tr[data-s]:hover{background:var(--bg)}
+.rg{display:inline-block;width:64px;height:4px;background:var(--line);border-radius:2px;position:relative;vertical-align:middle}.rg i{position:absolute;top:-3px;width:4px;height:10px;background:var(--teal);border-radius:1px;margin-left:-2px}
+#box{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:3px;margin-bottom:14px;font-size:14px}#box>span{color:var(--dim);align-self:center;padding:2px 6px}#box>span.h{text-align:center}#box button{min-height:52px;border:0;border-radius:4px;font-weight:700;padding:4px;line-height:1.2}#box small{display:block;font-weight:400;font-size:13px}
+.li{padding:9px 0;border-bottom:1px solid var(--line)}.li:last-child{border:0}.li a{color:var(--ink);text-decoration-color:var(--teal);text-underline-offset:3px}
+.ev{display:grid;grid-template-columns:92px 42px minmax(0,1fr);gap:8px}.ev b{color:var(--teal)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.ctl input{flex:1 1 200px}#all th button{border:0;background:none;padding:0;min-height:28px;color:inherit;font-weight:600}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:min(820px,calc(100vw - 24px));padding:18px}dialog::backdrop{background:#0008}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:8px;margin-top:12px}.st div{font-weight:700}.st span{display:block;color:var(--dim);font-weight:400;font-size:13px}
+.tall{max-height:640px;overflow:auto}.tall thead th{position:sticky;top:0;background:var(--card);z-index:2}
+@media(max-width:600px){#rates :is(th,td):last-child,#fxc :is(th,td):last-child,#mine :is(th,td):last-child{display:none}th,td{padding-inline:5px}}
+footer{color:var(--dim);font-size:14px;padding-bottom:40px}footer p{max-width:85ch;margin-bottom:8px}
+</style>
+<main class="w">
+<section class="card s8"><div class="hd"><h2 id="cmpT">Markets compared</h2><span class="sub">Local currency, price only</span></div><div class="chips" id="chips"></div><svg class="ch" id="cmp" role="img" aria-label="Line chart comparing markets, rebased to zero"></svg></section>
+<section class="card s4"><div class="hd"><h2>Cross-asset moves</h2><span class="sub">ETFs, <span class="hl"></span></span></div><div id="xa"></div></section>
+<section class="card"><div class="hd"><h2>US Treasury curve</h2><span class="sub">Par yield, %</span></div><svg class="ch" id="curve" style="height:430px" role="img" aria-label="US Treasury yield curve now, one month ago and one year ago"></svg></section>
+<section class="card"><div class="hd"><h2>Rates and credit</h2><span class="sub">Change in bp</span></div><div class="scroll"><table id="rates"></table></div></section>
+<section class="card s4"><div class="hd"><h2>US size and style</h2><span class="sub hl"></span></div><div id="box"></div><h3>Relative performance</h3><p class="sub">First named minus second</p><div id="rel"></div></section>
+<section class="card s4"><div class="hd"><h2>US sectors</h2><span class="sub hl"></span></div><div id="sec"></div></section>
+<section class="card s4"><div class="hd"><h2>Countries</h2><span class="sub">US-listed ETFs, USD</span></div><div id="ctry"></div></section>
+<section class="card"><div class="hd"><h2>Currencies and commodities</h2></div><div class="scroll"><table id="fxc"></table></div></section>
+<section class="card"><div class="hd"><h2>My watchlist</h2></div><div class="scroll"><table id="mine"></table></div><p class="sub" id="mineN" style="margin:8px 0 18px"></p><div class="hd"><h2>ETF leaders and laggards</h2><span class="sub hl"></span></div><div id="mom"></div></section>
+<section class="card"><div class="hd"><h2>Headlines</h2><span class="sub">As of last refresh</span></div><div id="news"></div></section>
+<section class="card"><div class="hd"><h2>Data and central bank calendar</h2><span class="sub">Your local time</span></div><div id="evs"></div></section>
+<section class="card full"><div class="hd"><h2>All instruments</h2><span class="sub" id="cnt"></span></div><div class="ctl"><input id="q" type="search" placeholder="Search name or ticker" aria-label="Search name or ticker"><select id="g" aria-label="Group"></select><button id="copy">Copy as CSV</button></div><div class="scroll tall"><table id="all"></table></div></section>
+</main>
+<footer class="w"><p>ETFs and shares: total return in USD from dividend-adjusted closes. Indices, currencies and commodities: price change. VIX: change in points. Yields and spreads: change in basis points. Each move runs to that instrument's own latest date, so Asia can be a day ahead of the US.</p>
+<p>Sources: Yahoo Finance (prices), US Treasury (par yields), New York Fed (SOFR), Bundesbank (10Y Bund), FRED (ICE BofA option-adjusted spreads, breakeven inflation), Google News and Forex Factory. Prices can be delayed. For information only, not for valuation or trading.</p></footer>
+<dialog id="dlg" aria-labelledby="dT"><div class="hd"><div><h2 id="dT"></h2><span class="sub" id="dS"></span></div><button id="dX">Close</button></div><svg class="ch" id="dC" style="height:280px"></svg><div class="st" id="dP"></div></dialog>
+<div id="tip" hidden></div>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const HZ=['1D','1W','MTD','1M','3M','6M','YTD','1Y'],HN={'1D':'1 day','1W':'1 week',MTD:'month to date','1M':'1 month','3M':'3 months','6M':'6 months',YTD:'year to date','1Y':'1 year'};
+const CMP=['^GSPC','^STOXX','^HSI','^N225','GC=F','BZ=F','^FTSE','BTC-USD'];
+const TILES=['^GSPC','^STOXX','^HSI','^N225','^VIX','US10Y','BAMLH0A0HYM2','DX-Y.NYB','GC=F','BZ=F'];
+const SHORT={BAMLH0A0HYM2:'US high yield spread','DX-Y.NYB':'US dollar index','GC=F':'Gold','BZ=F':'Brent crude','BTC-USD':'Bitcoin'};
+let D,I={},end,h='1M',on=new Set(CMP.slice(0,5)),sort={k:'',d:-1};
+try{const s=JSON.parse(localStorage.gmm||'{}');if(HZ.includes(s.h))h=s.h;if(Array.isArray(s.on)&&s.on.some(x=>CMP.includes(x)))on=new Set(s.on.filter(x=>CMP.includes(x)))}catch{}
+const save=()=>{try{localStorage.gmm=JSON.stringify({h,on:[...on]})}catch{}};
+const nm=s=>SHORT[s]||I[s]?.name||s;
+// --- numbers
+const at=(it,i,k)=>{const v=(k==='tr'&&it.tr)||it.level;while(i>=0&&v[i]==null)i--;return i<0?null:{i,v:v[i]}};
+const idx=d=>{let a=0,b=D.days.length;while(a<b){const m=a+b>>1;D.days[m]<=d?a=m+1:b=m}return a-1};
+const pad=n=>String(n).padStart(2,'0');
+function refDate(d,k){let[y,m,q]=d.split('-').map(Number);
+ if(k==='1W'){const t=new Date(Date.UTC(y,m-1,q-7));return t.toISOString().slice(0,10)}
+ if(k==='MTD')return new Date(Date.UTC(y,m-1,0)).toISOString().slice(0,10);
+ if(k==='YTD')return y-1+'-12-31';
+ m-={'1M':1,'3M':3,'6M':6,'1Y':12}[k];while(m<1){m+=12;y--}
+ return y+'-'+pad(m)+'-'+pad(Math.min(q,new Date(Date.UTC(y,m,0)).getUTCDate()))}
+function perf(it,k=h){if(!it)return null;const a=at(it,end,'tr');if(!a)return null;
+ const b=k==='1D'?at(it,a.i-1,'tr'):at(it,idx(refDate(D.days[a.i],k)),'tr');if(!b)return null;
+ return it.kind==='pct'||it.kind==='etf'?(a.v/b.v-1)*100:it.kind==='yield'?(a.v-b.v)*100:a.v-b.v}
+const num=(v,d)=>v.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d});
+function lvl(it,v){if(v===undefined){const a=at(it,end);if(!a)return'–';v=a.v}
+ return it.kind==='yield'?num(v,2)+'%':it.kind==='oas'?num(v,0)+' bp':num(v,Math.abs(v)<10?4:Math.abs(v)<10000?2:0)}
+const sg=(v,d)=>{const t=num(Math.abs(v),d);return(+t.replace(/,/g,'')===0?'':v>0?'+':'−')+t};
+const fp=(it,p)=>p==null?'–':it.kind==='yield'||it.kind==='oas'?sg(p,0)+' bp':it.kind==='pts'?sg(p,2)+' pts':sg(p,Math.abs(p)>=100?0:1)+'%';
+const cl=p=>p==null||Math.abs(p)<.05?'':p>0?'up':'dn';
+const dt=d=>new Date(d+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const ds=d=>new Date(d+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const has=it=>it&&at(it,end);
+// --- tooltip
+const tip=(e,t)=>{const T=$('tip');if(!t){T.hidden=true;return}(e.target.closest?.('dialog')||document.body).append(T);T.hidden=false;T.textContent=t;const r=T.getBoundingClientRect();T.style.left=Math.max(6,Math.min(innerWidth-r.width-6,e.clientX+14))+'px';T.style.top=Math.max(6,e.clientY-r.height-12)+'px'};
+// --- line chart: series [{n,c,pts:[[x,y]..],dash}], x is an index into labels
+function line(svg,series,labels,fy,o={}){const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+ const R=o.right??16,L=o.left??48,T=12,B=24,ys=series.flatMap(s=>s.pts.map(p=>p[1]));if(!ys.length){svg.innerHTML='<text x="8" y="30">No data for this period</text>';return}
+ let lo=Math.min(...ys,...(o.zero?[0]:[])),hi=Math.max(...ys,...(o.zero?[0]:[]));const raw=(hi-lo||Math.abs(hi)*.1||1)/4,m=10**Math.floor(Math.log10(raw)),st=[1,2,2.5,5,10].map(x=>x*m).find(x=>x>=raw);
+ lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;const n=labels.length-1||1,xp=o.xp||(i=>i/n),X=i=>L+xp(i)*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+ let s='';for(let v=lo;v<=hi+st/1e3;v+=st)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--${o.zero&&Math.abs(v)<st/1e3?'dim':'line'})"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${fy(v)}</text>`;
+ const ticks=o.all?labels.map((_,i)=>i):[0,1,2,3].slice(0,W<420?3:4).map((_,i,a)=>Math.round(i*n/(a.length-1)));
+ ticks.forEach((i,j)=>s+=`<text x="${X(i)}" y="${H-5}" text-anchor="${j?j===ticks.length-1?'end':'middle':'start'}">${esc(labels[i])}</text>`);
+ series.forEach(q=>s+=`<path d="M${q.pts.map(p=>X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('L')}" fill="none" stroke="${q.c}" stroke-width="2" stroke-linejoin="round" ${q.dash?'stroke-dasharray="'+q.dash+'"':''}/>`);
+ if(o.dots)series.forEach(q=>q.pts.forEach(p=>s+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4" fill="${q.c}" stroke="var(--card)" stroke-width="2"/>`));
+ if(o.right){let last=-99;series.filter(q=>q.pts.length).map(q=>({q,y:Y(q.pts.at(-1)[1])})).sort((a,b)=>a.y-b.y).forEach((e,i,a)=>{let y=Math.max(e.y,last+15);y=Math.min(y,H-B-(a.length-1-i)*15);last=y;s+=`<text class="lb" x="${W-R+20}" y="${y+4}">${esc(e.q.n)}</text><line x1="${W-R+3}" x2="${W-R+16}" y1="${e.y}" y2="${y}" stroke="${e.q.c}" stroke-width="2"/>`})}
+ svg.innerHTML=s+`<line class="x" y1="${T}" y2="${H-B}" stroke="var(--dim)" visibility="hidden"/>`;const cr=svg.querySelector('.x');
+ svg.onpointermove=e=>{const px=e.clientX-svg.getBoundingClientRect().left;let b=0,bd=1e9;labels.forEach((_,i)=>{const d=Math.abs(X(i)-px);if(d<bd){bd=d;b=i}});cr.setAttribute('x1',X(b));cr.setAttribute('x2',X(b));cr.setAttribute('visibility','visible');
+  tip(e,(o.long||labels)[b]+'\n'+series.map(q=>{let p=null;for(const z of q.pts)if(z[0]<=b)p=z;return p?[q.n,p[1]]:null}).filter(Boolean).sort((a,b)=>b[1]-a[1]).map(z=>z[0]+'  '+fy(z[1],1)).join('\n'))};
+ svg.onpointerleave=e=>{cr.setAttribute('visibility','hidden');tip(e)}}
+const spark=it=>{const p=[];for(let i=Math.max(0,end-65);i<=end;i++)if(it.level[i]!=null)p.push([i,it.level[i]]);if(p.length<2)return'<svg></svg>';const v=p.map(q=>q[1]),a=Math.min(...v),b=Math.max(...v)-a||1,x0=p[0][0],w=p.at(-1)[0]-x0;return`<svg viewBox="0 0 64 30" aria-hidden="true"><path d="M${p.map(q=>((q[0]-x0)/w*64).toFixed(1)+' '+(28-(q[1]-a)/b*26).toFixed(1)).join('L')}" fill="none" stroke="#9fc0db" stroke-width="1.5"/></svg>`};
+// --- bars: rows [{n,p,s,t}]
+function bars(el,rows){rows=rows.filter(r=>r.p!=null);const m=Math.max(.01,...rows.map(r=>Math.abs(r.p)));el.innerHTML=rows.map(r=>`<button class="b" ${r.s?`data-s="${esc(r.s)}"`:'tabindex="-1"'} title="${esc(r.t||'')}"><span>${esc(r.n)}</span><span class="tr"><i style="${r.p<0?'right':'left'}:50%;width:${Math.abs(r.p)/m*50}%;background:var(--${r.p<0?'dnf':'upf'});border-radius:${r.p<0?'3px 0 0 3px':'0 3px 3px 0'}"></i></span><span class="${cl(r.p)}">${sg(r.p,1)}%</span></button>`).join('')||'<p class="sub">No data for this date</p>'}
+const row=(s,n)=>({n:n||nm(s),p:perf(I[s]),s,t:I[s]?.name+' ('+s+')'}),desc=a=>a.sort((x,y)=>(y.p??-1e9)-(x.p??-1e9));
+const range=it=>{const v=it.level.slice(Math.max(0,end-260),end+1).filter(x=>x!=null);if(v.length<2)return null;const a=Math.min(...v),b=Math.max(...v);return b>a?(v.at(-1)-a)/(b-a)*100:50};
+const rg=it=>{const r=range(it);return r==null?'–':`<span class="rg" title="${Math.round(r)}% of the way from the 1-year low to high"><i style="left:${r}%"></i></span>`};
+function tbl(el,items,ks,hd='Name'){el.innerHTML=`<thead><tr><th>${hd}<th>Level${ks.map(k=>`<th>${k}`).join('')}<th>1-year range</tr></thead><tbody>`+items.filter(has).map(it=>`<tr data-s="${esc(it.symbol)}"><td>${esc(nm(it.symbol))}<td>${lvl(it)}${ks.map(k=>{const p=perf(it,k);return`<td class="${it.kind==='yield'||it.kind==='oas'?'':cl(p)}">${p==null?'–':it.kind==='yield'||it.kind==='oas'?sg(p,0):fp(it,p)}`}).join('')}<td>${rg(it)}</tr>`).join('')}
+const grp=g=>D.items.filter(i=>i.group===g);
+// --- sections
+function drawCmp(){const k=h==='1D'||h==='1W'||h==='MTD'?'1M':h,base=s=>{const l=I[s]&&at(I[s],end);return l?at(I[s],idx(refDate(D.days[l.i],k))):null},bs=CMP.filter(s=>on.has(s)).map(base).filter(Boolean),a=bs.length?Math.min(...bs.map(b=>b.i)):end,lab=[],long=[];for(let i=a;i<=end;i++){lab.push(ds(D.days[i]));long.push(dt(D.days[i]))}
+ $('cmpT').textContent='Markets compared over '+(k==='YTD'?'the year to date':HN[k]);
+ const S=CMP.map((s,j)=>({s,n:nm(s),c:`var(--c${j+1})`})).filter(q=>on.has(q.s)&&I[q.s]).map(q=>{const b=base(q.s);q.pts=[];if(b)for(let i=b.i;i<=end;i++){const v=I[q.s].level[i];if(v!=null)q.pts.push([i-a,(v/b.v-1)*100])}return q});
+ line($('cmp'),S,lab,(v,x)=>sg(v,x?1:Number.isInteger(+v.toFixed(6))?0:1)+'%',{zero:1,long,right:$('cmp').clientWidth>560?150:0})}
+function drawCurve(){const T=[['US3M','3M'],['US2Y','2Y'],['US5Y','5Y'],['US10Y','10Y'],['US30Y','30Y']],yr=[.25,2,5,10,30],w=yr.map(y=>Math.sqrt(y)),last=at(I.US10Y,end);if(!last)return line($('curve'),[],[],String);
+ const mk=(n,c,i,dash)=>({n,c,dash,pts:T.map(([s],j)=>[j,at(I[s],i)?.v]).filter(p=>p[1]!=null)}),d=D.days[last.i];
+ line($('curve'),[mk(ds(d),'var(--c1)',last.i),mk('1M ago','var(--c2)',idx(refDate(d,'1M')),'6 4'),mk('1Y ago','var(--dim)',idx(refDate(d,'1Y')),'2 4')],T.map(t=>t[1]),v=>num(v,2)+'%',{all:1,dots:1,right:84,xp:i=>(w[i]-w[0])/(w[4]-w[0])})}
+function draw(){
+ document.querySelectorAll('#hz button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.h===h));document.querySelectorAll('.hl').forEach(e=>e.textContent=HN[h][0].toUpperCase()+HN[h].slice(1));
+ const live=end===D.days.length-1;$('latest').hidden=live;$('asof').value=D.days[end];
+ $('note').textContent=live?'':'Replaying past closes; headlines stay current';
+ const P=s=>perf(I[s]),mv=(p,n)=>p==null?n+' n/a':Math.abs(p)<.05?n+' flat':`${n} ${p>0?'up':'down'} ${num(Math.abs(p),1)}%`,ten=I.US10Y,hy=I.BAMLH0A0HYM2;
+ $('lead').textContent=`${mv(P('^GSPC'),'S&P 500')} and ${mv(P('GC=F'),'gold')} over ${h==='MTD'?'the month to date':h==='YTD'?'the year to date':HN[h]}, with the US 10-year at ${lvl(ten)} (${fp(ten,perf(ten))}) and high yield spreads at ${lvl(hy)} (${fp(hy,perf(hy))})`;
+ $('tiles').innerHTML=TILES.filter(s=>has(I[s])).map(s=>{const it=I[s],p=perf(it),neutral=['yield','oas','pts'].includes(it.kind);return`<button class="t" data-s="${esc(s)}" aria-label="${esc(nm(s))}, ${lvl(it)}, ${fp(it,p)}"><span>${esc(nm(s))}</span><b>${lvl(it)}</b><i class="${neutral?'':cl(p)}">${fp(it,p)}</i>${spark(it)}</button>`}).join('');
+ $('chips').innerHTML=CMP.map((s,j)=>`<button data-c="${esc(s)}" style="--c:var(--c${j+1})" aria-pressed="${on.has(s)}">${esc(nm(s))}</button>`).join('');
+ drawCmp();drawCurve();
+ bars($('xa'),desc([row('VT','Global equities'),row('IEMG','Emerging equities'),row('IEF','US Treasuries 7-10Y'),row('AGGU.L','Global bonds, hedged'),row('LQD','US investment grade'),row('HYG','US high yield'),row('EMB','EM bonds, USD'),row('BIZD','Private credit (BDCs)'),row('REET','Global real estate'),row('BCI','Broad commodities'),row('GLDM','Gold'),row('IBIT','Bitcoin')]));
+ tbl($('rates'),['SOFR','US2Y','US10Y','US30Y','DE10Y','T10YIE','BAMLC0A0CM','BAMLC0A4CBBB','BAMLH0A0HYM2','BAMLH0A3HYC','BAMLEMCBPIOAS'].map(s=>I[s]),['1D','1M','YTD','1Y']);
+ const bx=[['Large','VTV','VOO','VUG'],['Mid','VOE','IJH','VOT'],['Small','VBR','IWM','VBK']],bm=Math.max(.01,...bx.flatMap(r=>r.slice(1)).map(s=>Math.abs(P(s)||0)));
+ $('box').innerHTML='<span></span><span class="h">Value</span><span class="h">Core</span><span class="h">Growth</span>'+bx.map(r=>`<span>${r[0]}</span>`+r.slice(1).map(s=>{const p=P(s);return`<button data-s="${s}" style="background:color-mix(in oklab,var(--${p<0?'dnf':'upf'}) ${Math.round(Math.abs(p||0)/bm*42)}%,var(--bg))">${p==null?'–':sg(p,1)+'%'}<small>${s}</small></button>`}).join('')).join('');
+ bars($('rel'),[['VUG','VTV','Growth vs value'],['IWM','VOO','Small vs large'],['RSP','VOO','Equal vs cap weight'],['SOXX','VOO','Semis vs S&P 500'],['VEA','VOO','Developed ex-US vs US'],['IEMG','VEA','EM vs developed ex-US'],['HYG','LQD','High yield vs IG']].map(([a,b,n])=>({n,p:P(a)==null||P(b)==null?null:P(a)-P(b),t:a+' minus '+b})));
+ bars($('sec'),desc(grp('US sector ETFs').filter(i=>i.symbol!=='SMH').map(i=>row(i.symbol,i.note))));
+ bars($('ctry'),desc([['VOO','United States'],['EWU','United Kingdom'],['EWG','Germany'],['EWQ','France'],['EWI','Italy'],['EWP','Spain'],['EWL','Switzerland'],['EWJ','Japan'],['MCHI','China'],['ASHR','China A-shares'],['EWY','South Korea'],['EWT','Taiwan'],['INDA','India'],['EWZ','Brazil']].map(r=>row(...r))));
+ const ks=[...new Set(['1D',h==='1D'?'1W':h,h==='YTD'?'1Y':'YTD'])];
+ tbl($('fxc'),[...grp('Currencies'),...grp('Commodities')],ks);
+ const my=grp('My watchlist'),miss=my.filter(i=>!has(i));tbl($('mine'),my,ks);$('mine').hidden=miss.length===my.length;$('mineN').textContent=miss.length?`${miss.map(i=>i.name).join(', ')}: prices load with the first live refresh.`:'';
+ const e=desc(D.items.filter(i=>/ETFs$/.test(i.group)&&!['VXX'].includes(i.symbol)).map(i=>row(i.symbol,i.name)).filter(r=>r.p!=null));bars($('mom'),e.length>10?[...e.slice(0,5),...e.slice(-5)]:e);
+ all()}
+const COLS=['1D','1W','1M','3M','YTD','1Y'];
+function rowsAll(){const q=$('q').value.trim().toLowerCase(),g=$('g').value;let r=D.items.filter(i=>has(i)&&(!g||i.group===g)&&(!q||(i.name+' '+i.symbol+' '+i.note).toLowerCase().includes(q)));
+ if(sort.k){const f=sort.k==='n'?i=>i.name:i=>perf(i,sort.k)??-1e9;r=[...r].sort((a,b)=>{const x=f(a),y=f(b);return(x>y?1:x<y?-1:0)*sort.d})}return r}
+function all(){const r=rowsAll(),L=D.days[end];$('cnt').textContent=r.length+' shown';const th=(k,t)=>`<th aria-sort="${sort.k===k?sort.d<0?'descending':'ascending':'none'}"><button data-k="${k}">${t}${sort.k===k?sort.d<0?' ↓':' ↑':''}</button>`;
+ $('all').innerHTML=`<thead><tr>${th('n','Name')}<th>Ticker<th>Level${COLS.map(k=>th(k,k)).join('')}<th>1-year range<th>Date</tr></thead><tbody>`+r.map(it=>{const d=D.days[at(it,end).i],old=(new Date(L)-new Date(d))/864e5>5;return`<tr data-s="${esc(it.symbol)}"><td>${esc(it.name)}<td>${esc(it.symbol)}<td>${lvl(it)}${COLS.map(k=>{const p=perf(it,k);return`<td class="${['yield','oas','pts'].includes(it.kind)?'':cl(p)}">${fp(it,p)}`}).join('')}<td>${rg(it)}<td${old?' class="dn" title="More than five days old"':''}>${ds(d)}</tr>`}).join('')}
+let cur;const detail=()=>{const it=cur;let p=[],a=Math.max(0,end-522);const lab=[],long=[];for(let i=a;i<=end;i++){lab.push(new Date(D.days[i]+'T12:00').toLocaleDateString('en-GB',{month:'short',year:'2-digit'}));long.push(dt(D.days[i]));if(it.level[i]!=null)p.push([i-a,it.level[i]])}line($('dC'),[{n:'Level',c:'var(--c1)',pts:p}],lab,v=>lvl(it,v),{long,left:70})};
+function open(s){const it=I[s];if(!has(it))return;cur=it;$('dT').textContent=it.name;$('dS').textContent=`${it.symbol} · ${it.group}${it.note?' · '+it.note:''} · ${lvl(it)} on ${dt(D.days[at(it,end).i])}`;$('dP').innerHTML=HZ.map(k=>{const p=perf(it,k);return`<div class="${['yield','oas','pts'].includes(it.kind)?'':cl(p)}"><span>${k}</span>${fp(it,p)}</div>`}).join('');$('dlg').showModal();detail()}
+function feeds(){$('news').innerHTML=D.news.map(n=>`<div class="li">${/^https:\/\//.test(n.url)?`<a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a>`:esc(n.title)}<div class="sub">${esc(n.source)} · ${esc(n.date)} · ${esc(n.bucket)}</div></div>`).join('')||'<p class="sub">No headlines at the last refresh.</p>';
+ $('evs').innerHTML=D.events.map(e=>{const t=e.date.length>10?new Date(e.date).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):ds(e.date);return`<div class="li ev"><span class="sub">${esc(t)}</span><b>${esc(e.ccy)}</b><span>${esc(e.title)}${e.high?' <span class="sub">(high impact)</span>':''}<div class="sub">${esc(e.detail)}</div></span></div>`}).join('')||'<p class="sub">No major releases left this week.</p>'}
+// --- events
+$('hz').innerHTML=HZ.map(k=>`<button data-h="${k}" title="${HN[k]}">${k}</button>`).join('');
+document.addEventListener('click',e=>{if(!D)return;const b=e.target.closest('[data-h],[data-c],[data-k],[data-s]');if(!b)return;const z=b.dataset;
+ if(z.h){h=z.h;save();draw()}else if(z.c){on.has(z.c)?on.size>1&&on.delete(z.c):on.add(z.c);save();b.setAttribute('aria-pressed',on.has(z.c));drawCmp()}
+ else if(z.k){sort=sort.k===z.k?{k:z.k,d:-sort.d}:{k:z.k,d:z.k==='n'?1:-1};all()}else if(z.s)open(z.s)});
+$('dX').onclick=()=>$('dlg').close();$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};$('dlg').onclose=()=>$('tip').hidden=true;
+$('q').oninput=()=>D&&all();$('g').onchange=()=>D&&all();
+$('asof').onchange=e=>{if(!D||!e.target.value)return;end=Math.max(5,Math.min(D.days.length-1,idx(e.target.value)));draw()};$('latest').onclick=()=>{end=D.days.length-1;draw()};
+$('copy').onclick=async()=>{const q=s=>'"'+String(s).replace(/"/g,'""')+'"',t=[['Name','Ticker','Group','Date','Level','Unit of change',...COLS].map(q).join(',')].concat(rowsAll().map(i=>{const a=at(i,end);return[q(i.name),q(i.symbol),q(i.group),D.days[a.i],a.v,{yield:'bp',oas:'bp',pts:'points'}[i.kind]||'%',...COLS.map(k=>perf(i,k)?.toFixed(2)??'')].join(',')})).join('\n');let m='Copied';try{await navigator.clipboard.writeText(t)}catch{m='Copy was blocked'}$('copy').textContent=m;setTimeout(()=>$('copy').textContent='Copy as CSV',1800)};
+let rw;const RO=new ResizeObserver(()=>{if(D){cancelAnimationFrame(rw);rw=requestAnimationFrame(()=>{drawCmp();drawCurve();if($('dlg').open)detail()})}});RO.observe($('cmp'));RO.observe($('curve'));RO.observe($('dC'));
+async function load(){const r=await fetch('data.json',{cache:'no-cache'});if(!r.ok)throw Error(r.status);const n=await r.json(),wasLive=!D||end===D.days.length-1;if(D&&n.built===D.built)return;const keep=D&&D.days[end];D=n;I=Object.fromEntries([...D.items].reverse().map(i=>[i.symbol,i]));end=wasLive?D.days.length-1:idx(keep);
+ $('asof').min=D.days[5];$('asof').max=D.days.at(-1);const bad=D.items.filter(i=>i.failed).length;
+ $('stamp').textContent='Data refreshed '+new Date(D.built).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+(bad?` · ${bad} instruments not updated`:'');
+ const g=$('g').value;$('g').innerHTML='<option value="">All groups</option>'+[...new Set(D.items.map(i=>i.group))].map(x=>`<option>${esc(x)}</option>`).join('');$('g').value=g;draw();feeds()}
+load().catch(e=>{$('stamp').textContent='';$('lead').textContent='Market data could not be loaded. Reload the page, or check that data.json sits beside index.html.';console.error(e)});
+setInterval(()=>document.hidden||load().catch(()=>{}),6e5);
+}
+</script></body></html>
